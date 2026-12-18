@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apex EV Motors — Real-Time EV Manufacturing Operations</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="static/style.css" />
+</head>
+<body class="bg-ev-dark text-light">
+
+  <!-- Apex EV Motors Navigation Bar -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-ev-nav border-bottom border-ev sticky-top">
+    <div class="container-fluid px-3 px-lg-4 py-1">
+      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="#">
+        <span class="brand-badge">AEV</span>
+        <span>
+          <span class="d-block lh-1">Apex EV Motors</span>
+          <small class="text-info fw-normal fs-12">Coimbatore Industrial Hub · Real-Time Plant Ops</small>
+        </span>
+      </a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto ms-lg-4 mb-2 mb-lg-0 gap-lg-2">
+          <li class="nav-item"><a class="nav-link active" href="#inventory-section">Inventory</a></li>
+          <li class="nav-item"><a class="nav-link" href="#supply-section">Supplier Shipments</a></li>
+          <li class="nav-item"><a class="nav-link" href="#shifts-section">Worker Shifts</a></li>
+          <li class="nav-item"><a class="nav-link" href="#activity-section">Recent Activity</a></li>
+        </ul>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span id="live-pill" class="badge rounded-pill text-bg-success px-3 py-2 font-monospace">
+            ● LIVE SQLITE SYNC
+          </span>
+          <span class="text-secondary small font-monospace me-2">
+            Updated: <strong id="last-updated" class="text-light">--</strong>
+          </span>
+          <button id="btn-batch-5" class="btn btn-warning fw-bold btn-sm px-3">
+            ⚡ Complete Batch (5 Scooters · -5 Battery)
+          </button>
+          <button id="btn-batch-6" class="btn btn-danger fw-bold btn-sm px-3" title="Simulates rush batch reducing Battery Packs below minimum 10">
+            🔥 Rush Batch (-6 Battery)
+          </button>
+          <button id="btn-reset" class="btn btn-outline-secondary btn-sm">
+            ↺ Reset
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container-fluid px-3 px-lg-4 py-4">
+
+    <!-- Error / Toast Alert Area -->
+    <div id="error-box" class="alert alert-danger d-none alert-dismissible fade show" role="alert">
+      <strong>Operation Blocked:</strong> <span id="error-message"></span>
+      <button type="button" class="btn-close" id="btn-close-error" aria-label="Close"></button>
+    </div>
+
+    <!-- Critical Line-Stoppage Risk & Delayed Shipment Alert Banner -->
+    <section id="alert-banner-stack" class="mb-4" aria-live="polite"></section>
+
+    <!-- Three Summary Cards (Member 1 Core Design + Member 3 Metrics) -->
+    <section class="row g-3 mb-4">
+      <div class="col-12 col-md-4">
+        <div class="card ev-card h-100">
+          <div class="card-body">
+            <div class="text-uppercase text-secondary small fw-semibold">Total Component Stock</div>
+            <div id="card-total-stock" class="display-6 fw-bold font-monospace text-info my-1">--</div>
+            <div class="small text-secondary">
+              Scooters Built Today: <strong id="card-scooters-built" class="text-light font-monospace">0</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <div id="card-risk-box" class="card ev-card h-100">
+          <div class="card-body">
+            <div class="text-uppercase text-secondary small fw-semibold">Line-Stoppage &amp; Low Stock Alerts</div>
+            <div id="card-low-stock" class="display-6 fw-bold font-monospace text-warning my-1">--</div>
+            <div id="card-risk-sub" class="small text-secondary">Monitoring minimum safety buffers</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <div id="card-supply-box" class="card ev-card h-100">
+          <div class="card-body">
+            <div class="text-uppercase text-secondary small fw-semibold">Delayed Shipments &amp; Shift Crew</div>
+            <div id="card-delayed-shipments" class="display-6 fw-bold font-monospace text-light my-1">--</div>
+            <div class="small text-secondary">
+              Active Line Staff: <strong id="card-staff-present" class="text-success font-monospace">--</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Inventory Management Table -->
+    <section id="inventory-section" class="card ev-card mb-4">
+      <div class="card-header bg-transparent border-ev d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+        <div>
+          <h2 class="h5 mb-0 fw-bold">Critical Assembly Component Inventory</h2>
+          <small class="text-secondary">Battery Packs, Brushless Motors &amp; Chassis Frames · Persisted in SQLite (<code>inventory.db</code>)</small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <input type="text" id="filter-search" class="form-control form-control-sm bg-dark text-light border-ev" placeholder="Search component or SKU..." style="width: 210px;" />
+          <select id="filter-category" class="form-select form-select-sm bg-dark text-light border-ev" style="width: 170px;">
+            <option value="ALL">All Categories</option>
+            <option value="Powertrain">Powertrain</option>
+            <option value="Body &amp; Frame">Body &amp; Frame</option>
+          </select>
+        </div>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-dark table-hover align-middle mb-0">
+            <thead>
+              <tr class="text-secondary small text-uppercase">
+                <th class="ps-3">SKU</th>
+                <th>Component</th>
+                <th>Category</th>
+                <th>Available Stock</th>
+                <th>Minimum Level</th>
+                <th>Status</th>
+                <th class="text-end pe-3">Stock Controls (+/-)</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Supplier Shipments & Worker Shifts Row -->
+    <div class="row g-4 mb-4">
+      <!-- Supplier Shipment Tracking -->
+      <section id="supply-section" class="col-12 col-xl-7">
+        <div class="card ev-card h-100">
+          <div class="card-header bg-transparent border-ev py-3 d-flex justify-content-between align-items-center">
+            <div>
+              <h2 class="h5 mb-0 fw-bold">Tier-1 Supplier Shipments</h2>
+              <small class="text-secondary">Live inbound tracking &amp; delayed shipment notifications</small>
+            </div>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-dark table-hover align-middle mb-0 small">
+                <thead>
+                  <tr class="text-secondary text-uppercase">
+                    <th class="ps-3">Order</th>
+                    <th>Supplier</th>
+                    <th>Component</th>
+                    <th>Qty</th>
+                    <th>Status</th>
+                    <th class="text-end pe-3">Update</th>
+                  </tr>
+                </thead>
+                <tbody id="shipments-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Worker Shift Information -->
+      <section id="shifts-section" class="col-12 col-xl-5">
+        <div class="card ev-card h-100">
+          <div class="card-header bg-transparent border-ev py-3">
+            <h2 class="h5 mb-0 fw-bold">Assembly Line Worker Shifts</h2>
+            <small class="text-secondary">Coimbatore Shift A &amp; Shift B technician attendance</small>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-dark table-hover align-middle mb-0 small">
+                <thead>
+                  <tr class="text-secondary text-uppercase">
+                    <th class="ps-3">Operator</th>
+                    <th>Station / Shift</th>
+                    <th>Status</th>
+                    <th class="text-end pe-3">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="employees-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Recent Activity & Assembly Batch History -->
+    <div class="row g-4">
+      <section id="activity-section" class="col-12 col-lg-7">
+        <div class="card ev-card h-100">
+          <div class="card-header bg-transparent border-ev py-3 d-flex justify-content-between align-items-center">
+            <div>
+              <h2 class="h5 mb-0 fw-bold">Recent Activity &amp; Audit Feed</h2>
+              <small class="text-secondary">Every stock update, production batch, and shipment change</small>
+            </div>
+            <span id="activity-badge" class="badge text-bg-secondary font-monospace">0 logs</span>
+          </div>
+          <div class="card-body activity-scroll" id="activity-list"></div>
+        </div>
+      </section>
+
+      <section class="col-12 col-lg-5">
+        <div class="card ev-card h-100">
+          <div class="card-header bg-transparent border-ev py-3">
+            <h2 class="h5 mb-0 fw-bold">Assembly Production Batches</h2>
+            <small class="text-secondary">WOW Demo: Start at 20 → -5 (15) → -6 (9, Critical Alert)</small>
+          </div>
+          <div class="card-body activity-scroll" id="batches-list"></div>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="static/script.js"></script>
+</body>
+</html>

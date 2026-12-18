@@ -1,0 +1,77 @@
+:root {
+  --ev-bg: #080d16;
+  --ev-card: #101827;
+  --ev-nav: #0c1320;
+  --ev-border: #23324d;
+}
+
+body.bg-ev-dark {
+  background-color: var(--ev-bg);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+.bg-ev-nav {
+  background-color: rgba(12, 19, 32, 0.95);
+  backdrop-filter: blur(8px);
+}
+
+.border-ev {
+  border-color: var(--ev-border) !important;
+}
+
+.ev-card {
+  background-color: var(--ev-card);
+  border: 1px solid var(--ev-border);
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+}
+
+.brand-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #06b6d4, #2563eb);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
+}
+
+.fs-12 {
+  font-size: 12px;
+}
+
+.critical-stoppage-banner {
+  background: linear-gradient(90deg, rgba(153, 27, 27, 0.95), rgba(220, 38, 38, 0.9));
+  border: 2px solid #fca5a5;
+  color: #fff;
+  border-radius: 12px;
+  animation: stoppageFlash 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes stoppageFlash {
+  from { box-shadow: 0 0 12px rgba(239, 68, 68, 0.4); }
+  to { box-shadow: 0 0 30px rgba(248, 113, 113, 0.85); }
+}
+
+.activity-scroll {
+  max-height: 290px;
+  overflow-y: auto;
+}
+
+.activity-row {
+  background: #0a101b;
+  border: 1px solid var(--ev-border);
+  border-radius: 8px;
+  padding: 9px 12px;
+  margin-bottom: 8px;
+}
+
+.table-dark {
+  --bs-table-bg: transparent;
+  --bs-table-hover-bg: rgba(30, 41, 59, 0.55);
+  --bs-table-border-color: rgba(35, 50, 77, 0.6);
+}
